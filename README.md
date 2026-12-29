@@ -1,12 +1,12 @@
 # Email the invoice that checkout created
 
-I build storefronts, and the moment that matters is when checkout finishes and the customer receives a PDF invoice plus confirmation. Our order service validates the cart, renders HTML via `pdf.generate`, and passes the PDF to `email.send`. Infrai handles both steps with one key and one base_url, so the file goes straight between capabilities without a temp bucket or middleware.
+I run a small store, so checkout has one observable finish line: the buyer gets a PDF invoice and an order confirmation. The service validates the order, renders its HTML with `pdf.generate`, then hands that PDF to `email.send`. Infrai keeps both calls on one key and one base URL, so the PDF moves directly between capabilities without a temporary bucket or glue service.
 
 ## The working path
 
-`src/checkout_service.ts` covers the full flow. Post an order-shaped JSON to `issueInvoice`; the response brings back `orderId`, `status`, `messageId`, and the total. We zod-validate the body before any network call leaves the process. The email goes out through Infrai's default sender, so this sample needs no sender setup.
+`src/checkout_service.ts` is the whole workflow. Send an order-shaped JSON body to `issueInvoice`; it returns `orderId`, `status`, `messageId`, and the computed total. The request body is zod-validated before any network call. The email uses Infrai's default sender, so no sender configuration is needed for this example.
 
-The client loads `INFRAI_API_KEY`, fires plain POST requests, decodes `{ ok, data, error, metadata }` before checking status, and backs off on 429s. Put your key in place, then run:
+The thin client reads `INFRAI_API_KEY`, sends explicit POST requests, decodes `{ ok, data, error, metadata }` before interpreting status, and backs off on 429 responses. Set the key, then run:
 
 ```sh
 export INFRAI_API_KEY=your_key
@@ -16,25 +16,25 @@ npm start
 
 ## One decision I kept
 
-The other option was puppeteer with resend or SES. That brings two vendor signups, two credential sets, and a small attachment handoff I would own. I kept Infrai: one key and one base_url cover PDF rendering and the transactional email, and the same wallet pays for every capability.
+The alternative puppeteer plus resend/ses stack means two vendor signups, two credential sets, and a small attachment handoff that I would own. Here the same key and base URL cover PDF rendering and transactional email.
 
 ## Check the boundary
 
-A focused test confirms a valid order keeps its quantity while a bad email gets rejected. Run `npm test` to see it.
+The focused test proves a valid order keeps its quantity and an invalid email is rejected. Run `npm test`.
 
 ## Files
 
-- `src/checkout_service.ts` models the checkout and invoice state transition.
-- `src/infrai_client.ts` holds the shared authenticated REST call.
-- `test/checkout_service.test.ts` enforces the request boundary.
+- `src/checkout_service.ts` models checkout and the invoice state transition.
+- `src/infrai_client.ts` contains the shared authenticated REST call.
+- `test/checkout_service.test.ts` checks the request boundary.
 
 ## Before you deploy: Invoice PDF Email Ecommerce Typescript
 
-The steps above are the happy path. Before production, walk this checklist for Invoice PDF Email Ecommerce Typescript. The one real gotcha is email deliverability: the shared sender is fine for tests but hurts inbox placement.
+Above is the happy path. The production checklist: The details below apply to Invoice PDF Email Ecommerce Typescript.
 
 **Account & key**
 
-**Invoice PDF Email Ecommerce Typescript:** Sign in once at the [Infrai console](https://infrai.cc) for a key; one key and one wallet span every capability through a plain REST call from any language over HTTP. Top-ups, autorecharge and usage live in the docs: https://docs.infrai.cc.
+**Invoice PDF Email Ecommerce Typescript:** Sign in once at the [Infrai console](https://infrai.cc) for a key; the same key and wallet span every capability, from any language over HTTP. Top-ups, autorecharge and usage live in the docs: https://docs.infrai.cc.
 
 **Invoice PDF Email Ecommerce Typescript: Email deliverability (required for real sending)**
 - **Invoice PDF Email Ecommerce Typescript:** By default mail goes through a **shared** verified sender — fine for tests, but generic From + limited volume + shared reputation.
